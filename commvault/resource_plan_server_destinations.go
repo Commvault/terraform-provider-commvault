@@ -60,11 +60,29 @@ func serverPlanDestinationsByName(items []interface{}) (map[string]map[string]in
 	return result, nil
 }
 
+func serverPlanDestinationsForRefresh(items []interface{}) (map[string]map[string]interface{}, []map[string]interface{}, error) {
+	named := make(map[string]map[string]interface{}, len(items))
+	var unnamed []map[string]interface{}
+	for _, item := range items {
+		fields := item.(map[string]interface{})
+		name, _ := fields["backupdestinationname"].(string)
+		if strings.TrimSpace(name) == "" {
+			unnamed = append(unnamed, fields)
+			continue
+		}
+		if _, exists := named[name]; exists {
+			return nil, nil, fmt.Errorf("duplicate backupdestinationname %q", name)
+		}
+		named[name] = fields
+	}
+	return named, unnamed, nil
+}
+
 func hashServerPlanDestination(value interface{}) int {
 	fields := resourcePlan_Server().Schema["backupdestinations"].Elem.(*schema.Resource).Schema
 	stable := make(map[string]*schema.Schema, len(fields))
 	for key, field := range fields {
-		if !field.Computed {
+		if !field.Computed || key == "backupdestinationname" {
 			stable[key] = field
 		}
 	}
@@ -90,7 +108,10 @@ func customizeServerPlanDestinations(d *schema.ResourceDiff, m interface{}) erro
 	}
 	for _, item := range destinations.List() {
 		fields := item.(map[string]interface{})
-		name := fields["backupdestinationname"].(string)
+		name, _ := fields["backupdestinationname"].(string)
+		if strings.TrimSpace(name) == "" {
+			continue
+		}
 		old, exists := oldNames[name]
 		if !exists {
 			continue
@@ -254,12 +275,23 @@ func serverPlanDestinationUpdateMessage(created handler.MsgCreatePlanBackupDesti
 }
 
 func flattenServerPlanDestinations(d *schema.ResourceData, destinations []handler.MsgPlanBackupDestinationSet) ([]interface{}, error) {
-	configured, err := serverPlanDestinationsByName(d.Get("backupdestinations").(*schema.Set).List())
+	configured, unnamed, err := serverPlanDestinationsForRefresh(d.Get("backupdestinations").(*schema.Set).List())
 	if err != nil {
 		return nil, err
 	}
 	result := make([]interface{}, 0, len(destinations))
 	seen := make(map[string]bool)
+	usedLegacy := make(map[int]bool)
+	unmatched := 0
+	for _, destination := range destinations {
+		if destination.PlanBackupDestination == nil || destination.PlanBackupDestination.Name == nil {
+			continue
+		}
+		if _, exists := configured[*destination.PlanBackupDestination.Name]; !exists {
+			unmatched++
+		}
+	}
+	uniqueLegacyFallback := len(unnamed) == 1 && unmatched == 1
 	for _, destination := range destinations {
 		identity := destination.PlanBackupDestination
 		if identity == nil || identity.Name == nil || strings.TrimSpace(*identity.Name) == "" {
@@ -343,7 +375,12 @@ func flattenServerPlanDestinations(d *schema.ResourceData, destinations []handle
 		fields["extendedretentionrules"], _ = serialize_plan_backupdestination_msgextendedretentionrules(d, destination.ExtendedRetentionRules)
 		fields["mappings"], _ = serialize_plan_backupdestination_msgsnapshotcopymappingset_array(d, destination.Mappings)
 		fields["storagetemplatetags"] = flattenServerPlanStorageTags(destination.StorageTemplateTags)
-		if previous, exists := configured[name]; exists {
+		previous, exists := configured[name]
+		if !exists {
+			previous, usedLegacy = matchLegacyServerPlanDestination(fields, unnamed, usedLegacy, uniqueLegacyFallback)
+			exists = previous != nil
+		}
+		if exists {
 			fields = projectServerPlanDestination(fields, previous)
 		}
 		if destination.IsDefault != nil {
@@ -358,6 +395,55 @@ func flattenServerPlanDestinations(d *schema.ResourceData, destinations []handle
 		result = append(result, fields)
 	}
 	return result, nil
+}
+
+func matchLegacyServerPlanDestination(server map[string]interface{}, legacy []map[string]interface{}, used map[int]bool, uniqueFallback bool) (map[string]interface{}, map[int]bool) {
+	var match int = -1
+	for index, previous := range legacy {
+		if used[index] || !serverPlanDestinationMatches(server, previous) {
+			continue
+		}
+		if match >= 0 {
+			return nil, used
+		}
+		match = index
+	}
+	if match < 0 && uniqueFallback {
+		remaining := -1
+		for index := range legacy {
+			if used[index] {
+				continue
+			}
+			if remaining >= 0 {
+				return nil, used
+			}
+			remaining = index
+		}
+		match = remaining
+	}
+	if match < 0 {
+		return nil, used
+	}
+	updated := make(map[int]bool, len(used)+1)
+	for index, value := range used {
+		updated[index] = value
+	}
+	updated[match] = true
+	return legacy[match], updated
+}
+
+func serverPlanDestinationMatches(server, configured map[string]interface{}) bool {
+	projected := projectServerPlanDestination(server, configured)
+	for key, previous := range configured {
+		if key == "backupdestinationname" || previous == nil || reflect.ValueOf(previous).IsZero() {
+			continue
+		}
+		current, exists := projected[key]
+		if !exists || !reflect.DeepEqual(current, previous) {
+			return false
+		}
+	}
+	return true
 }
 
 // Keep optional server defaults out of configuration while refreshing configured values.

@@ -468,7 +468,7 @@ Optional:
 
 Optional:
 
-- `backupdestinationname` (String) Unique, non-empty destination name. Required for every configured destination; used to resolve server copy identity on updates.
+- `backupdestinationname` (String) Unique, non-empty destination name. Required for every configured destination and used to resolve server copy identity on updates. During refresh, the provider can populate this value from Commvault when upgrading legacy state that omitted it.
 - `backupstarttime` (Int) Backup start time in seconds. The time is provided in unix time format.
 - `backupstocopy` (String) All_JOBS means SYNCHRONOUS copy type, others are applicable for SELECTIVE copy Type only. [All_JOBS, ALL_FULLS, HOURLY_FULLS, DAILY_FULLS, WEEKLY_FULLS, MONTHLY_FULLS, QUARTERLY_FULLS, HALF_YEARLY_FULLS, YEARLY_FULLS, ADVANCED, MANUAL_JOBS]
 - `copytype` (String) Type of copy for this backup destination [PRIMARY, AUXILIARY, etc.] **Use to explicitly designate primary vs auxiliary copies.**

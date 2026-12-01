@@ -376,6 +376,7 @@ func resourcePlan_Server() *schema.Resource {
                         "backupdestinationname": {
                             Type:        schema.TypeString,
                             Optional:    true,
+							Computed:     true,
                             Description: "Backup destination details. Enter the name during creation.",
                             ValidateFunc: validateNonEmptyString,
                         },
@@ -1456,7 +1457,6 @@ func resourcePlan_Server() *schema.Resource {
             "backupdestinationsoperationtype": {
                 Type:        schema.TypeString,
                 Optional:    true,
-                Computed:    true,
                 Description: "Specifies the operation to be performed on backupDestinations list [NONE, OVERWRITE, ADD, MODIFY, DELETE]. Required when changing destinations on an existing plan; ADD submits only newly added destinations.",
                 ValidateFunc: validateRDSStringEnum("NONE", "OVERWRITE", "ADD", "MODIFY", "DELETE"),
             },
@@ -1576,8 +1576,13 @@ func resourceReadPlan_Server(d *schema.ResourceData, m interface{}) error {
     if resp.Plan == nil {
         return fmt.Errorf("read server plan %s: response omitted plan identity", d.Id())
     }
-    if resp.BackupDestinations == nil && d.Get("backupdestinations").(*schema.Set).Len() > 0 {
-        return fmt.Errorf("read server plan %s: response omitted backupDestinations; refusing to discard known destinations", d.Id())
+	knownDestinations := d.Get("backupdestinations").(*schema.Set).Len()
+	destinationsOmitted := resp.BackupDestinations == nil
+	if destinationsOmitted && knownDestinations > 0 {
+		handler.LogEntry("WARN: ", fmt.Sprintf("server plan %s response omitted backupDestinations; preserving %d known destination(s) in state", d.Id(), knownDestinations))
+	}
+	if !destinationsOmitted && len(resp.BackupDestinations) == 0 && knownDestinations > 0 {
+		return fmt.Errorf("read server plan %s: response explicitly returned an empty backupDestinations list; refusing to discard known destinations", d.Id())
     }
     if rtn, ok := serialize_plan_server_msgserverplansettings(d, resp.Settings); ok {
         d.Set("settings", rtn)
@@ -1613,6 +1618,7 @@ func resourceReadPlan_Server(d *schema.ResourceData, m interface{}) error {
     } else {
         d.Set("rpo", make([]map[string]interface{}, 0))
     }
+	if !destinationsOmitted {
     destinations, err := flattenServerPlanDestinations(d, resp.BackupDestinations)
     if err != nil {
         return err
@@ -1620,6 +1626,7 @@ func resourceReadPlan_Server(d *schema.ResourceData, m interface{}) error {
     if err := d.Set("backupdestinations", destinations); err != nil {
         return fmt.Errorf("read server plan backup destinations: %w", err)
     }
+	}
     if rtn, ok := serialize_plan_server_msgplanoverridesettings(d, resp.OverrideRestrictions); ok {
         d.Set("overriderestrictions", rtn)
     } else {
