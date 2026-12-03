@@ -1128,9 +1128,14 @@ func CvGetVMGroup(VmGroupId string) (*MsgGetVMGroupResponse, error) {
     url := os.Getenv("CV_CSIP") + "/V4/VmGroup/" + VmGroupId
     token := os.Getenv("AuthToken")
     respBody, err := makeHttpRequestErr(url, http.MethodGet, JSON, nil, "", token, 0)
+    if err != nil {
+        return nil, err
+    }
     var respObj MsgGetVMGroupResponse
-    json.Unmarshal(respBody, &respObj)
-    return &respObj, err
+    if err := json.Unmarshal(respBody, &respObj); err != nil {
+        return nil, fmt.Errorf("decode VM group response: %w", err)
+    }
+    return &respObj, nil
 }
 
 func CvDeleteVMGroup(VmGroupId string) (*MsgDeleteVMGroupResponse, error) {
@@ -1145,13 +1150,45 @@ func CvDeleteVMGroup(VmGroupId string) (*MsgDeleteVMGroupResponse, error) {
 
 func CvUpdateVMGroup(updateVMGroupRequest MsgUpdateVMGroupRequest, VmGroupId string) (*MsgUpdateVMGroupResponse, error) {
     //API: (PUT) /V4/VmGroup/{VmGroupId}
-    reqBody, _ := json.Marshal(updateVMGroupRequest)
+    type updateRequest MsgUpdateVMGroupRequest
+    var accessNode *[]MsgaccessNodeModelSet
+    if updateVMGroupRequest.AccessNode != nil {
+        accessNode = &updateVMGroupRequest.AccessNode
+    }
+    reqBody, err := json.Marshal(struct {
+        updateRequest
+        AccessNode *[]MsgaccessNodeModelSet `json:"accessNode,omitempty"`
+    }{updateRequest: updateRequest(updateVMGroupRequest), AccessNode: accessNode})
+    if err != nil {
+        return nil, fmt.Errorf("marshal VM group update: %w", err)
+    }
     url := os.Getenv("CV_CSIP") + "/V4/VmGroup/" + VmGroupId
     token := os.Getenv("AuthToken")
     respBody, err := makeHttpRequestErr(url, http.MethodPut, JSON, reqBody, JSON, token, 0)
+    if err != nil {
+        return nil, err
+    }
     var respObj MsgUpdateVMGroupResponse
-    json.Unmarshal(respBody, &respObj)
-    return &respObj, err
+    if err := json.Unmarshal(respBody, &respObj); err != nil {
+        return nil, fmt.Errorf("decode VM group update response: %w", err)
+    }
+    if respObj.ErrorCode != nil && *respObj.ErrorCode != 0 {
+        message := ""
+        if respObj.ErrorMessage != nil {
+            message = *respObj.ErrorMessage
+        }
+        return nil, fmt.Errorf("VM group update failed: code=%d, message=%s", *respObj.ErrorCode, message)
+    }
+    for _, result := range respObj.Response {
+        if result.ErrorCode != nil && *result.ErrorCode != 0 {
+            message := ""
+            if result.ErrorMessage != nil {
+                message = *result.ErrorMessage
+            }
+            return nil, fmt.Errorf("VM group update failed: code=%d, message=%s", *result.ErrorCode, message)
+        }
+    }
+    return &respObj, nil
 }
 
 func CvCreateVMGroupV5(createVMGroupRequest MsgCreateVMGroupV5Request) (*MsgCreateVMGroupV5Response, error) {

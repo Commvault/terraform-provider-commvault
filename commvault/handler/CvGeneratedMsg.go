@@ -3406,10 +3406,18 @@ type MsgvmContent struct {
 }
 
 type MsgUpdateVMGroupResponse struct {
+    Response           []MsgUpdateVMGroupResult `json:"response,omitempty"`
     WarningCode        *int `json:"warningCode,omitempty"`
     ErrorMessage       *string `json:"errorMessage,omitempty"`
     ErrorCode          *int `json:"errorCode,omitempty"`
     WarningMessage     *string `json:"warningMessage,omitempty"`
+}
+
+type MsgUpdateVMGroupResult struct {
+    ErrorCode      *int `json:"errorCode,omitempty"`
+    ErrorMessage   *string `json:"errorMessage,omitempty"`
+    WarningCode    *int `json:"warningCode,omitempty"`
+    WarningMessage *string `json:"warningMessage,omitempty"`
 }
 
 // v5/VmGroup – Create structs (matches CreateV5VmGroup YAML spec)

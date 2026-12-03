@@ -74,7 +74,7 @@ func executeHttpReq(req *http.Request) ([]byte, error) {
 	if err != nil {
 		return nil, err
 	}
-	if resp.StatusCode != 200 {
+	if resp.StatusCode < http.StatusOK || resp.StatusCode >= http.StatusMultipleChoices {
 		dst := &bytes.Buffer{}
 		json.Compact(dst, data)
 		return nil, fmt.Errorf("status: %d, body: %s", resp.StatusCode, dst)
