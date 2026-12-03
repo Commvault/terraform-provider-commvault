@@ -277,15 +277,15 @@ func resourceVMGroup_V2() *schema.Resource {
                                         Description: "",
                                         Elem: &schema.Resource{
                                             Schema: map[string]*schema.Schema{
-                                                "name": {
-                                                    Type:        schema.TypeString,
-                                                    Optional:    true,
-                                                    Description: "",
-                                                },
                                                 "id": {
                                                     Type:        schema.TypeInt,
                                                     Optional:    true,
-                                                    Description: "",
+                                                    Description: "Writable ID of the saved credential.",
+                                                },
+                                                "name": {
+                                                    Type:        schema.TypeString,
+                                                    Optional:    true,
+                                                    Description: "Display name of the saved credential.",
                                                 },
                                             },
                                         },
@@ -332,9 +332,14 @@ func resourceVMGroup_V2() *schema.Resource {
                                     "savedcredentials": {
                                         Type:        schema.TypeList,
                                         Optional:    true,
-                                        Description: "",
+                                        Description: "Reference to a saved credential that is reusable by guest operating-system operations.",
                                         Elem: &schema.Resource{
                                             Schema: map[string]*schema.Schema{
+                                                "id": {
+                                                    Type:        schema.TypeInt,
+                                                    Optional:    true,
+                                                    Description: "Writable ID of the saved credential.",
+                                                },
                                                 "name": {
                                                     Type:        schema.TypeString,
                                                     Optional:    true,
@@ -498,7 +503,7 @@ func resourceVMGroup_V2() *schema.Resource {
                                                     Type:        schema.TypeString,
                                                     Optional:    true,
                                                     Computed:    true,
-                                                    Description: "True if disk filter in vmgroup has to be overwritten, by default it will append the content",
+                                                    Description: "Controls whether the disk-filter rule replaces existing rules (true) or appends to them (false).",
                                                 },
                                                 "value": {
                                                     Type:        schema.TypeString,
@@ -537,7 +542,7 @@ func resourceVMGroup_V2() *schema.Resource {
                                         Type:        schema.TypeString,
                                         Optional:    true,
                                         Computed:    true,
-                                        Description: "True if disk filter in vmgroup has to be overwritten, by default it will append the content",
+                                        Description: "Controls whether the disk-filter set replaces existing filters (true) or appends to them (false).",
                                     },
                                     "value": {
                                         Type:        schema.TypeString,
@@ -558,7 +563,7 @@ func resourceVMGroup_V2() *schema.Resource {
                             Type:        schema.TypeString,
                             Optional:    true,
                             Computed:    true,
-                            Description: "True if content in vmgroup has to be overwritten, by default it will append the content",
+                            Description: "Controls whether VM content replaces existing content (true) or appends to it (false).",
                         },
                     },
                 },
@@ -591,7 +596,7 @@ func resourceVMGroup_V2() *schema.Resource {
                         "iscreatorassociation": {
                             Type:        schema.TypeBool,
                             Optional:    true,
-                            Description: "",
+                            Description: "Grants the configured permission associations to the user or user group that creates VM groups. This is distinct from ownership; use owner or security associations for ownership and administrative access.",
                         },
                         "externalusergroup": {
                             Type:        schema.TypeList,
@@ -773,7 +778,8 @@ func resourceVMGroup_V2() *schema.Resource {
                                                 "password": {
                                                     Type:        schema.TypeString,
                                                     Optional:    true,
-                                                    Description: "",
+                                                    Sensitive:   true,
+                                                    Description: "Guest operating-system password. Prefer an existing saved credential reference.",
                                                 },
                                                 "username": {
                                                     Type:        schema.TypeString,
@@ -802,7 +808,7 @@ func resourceVMGroup_V2() *schema.Resource {
                                                 "condition": {
                                                     Type:        schema.TypeString,
                                                     Optional:    true,
-                                                    Description: "Operation type for VM rules/filters [CONTAINS, DOES_NOT_CONTAIN, DOES_NOT_EQUAL, ENDS_WITH, EQUALS, STARTS_WITH]",
+                                                    Description: "Match operation for rule name/value pairs [CONTAINS, DOES_NOT_CONTAIN, DOES_NOT_EQUAL, ENDS_WITH, EQUALS, STARTS_WITH].",
                                                 },
                                                 "displayname": {
                                                     Type:        schema.TypeString,
@@ -832,7 +838,7 @@ func resourceVMGroup_V2() *schema.Resource {
                                                 "value": {
                                                     Type:        schema.TypeString,
                                                     Optional:    true,
-                                                    Description: "value for the few type of VM Content like powerstate",
+                                                    Description: "Value for the selected rule type, such as VM power state or tag value. Use name/value for key/value rules and guid for entity GUID rules.",
                                                 },
                                             },
                                         },
@@ -863,7 +869,7 @@ func resourceVMGroup_V2() *schema.Resource {
                             Type:        schema.TypeString,
                             Optional:    true,
                             Computed:    true,
-                            Description: "False if content in vmgroup has to be appended, by default it will overwrite the content",
+                            Description: "Controls whether filter content replaces existing content (true) or appends to it (false).",
                         },
                     },
                 },
@@ -871,18 +877,38 @@ func resourceVMGroup_V2() *schema.Resource {
             "accessnode": {
                 Type:        schema.TypeSet,
                 Optional:    true,
-                Description: "",
+                Deprecated:  "Use accessnodes instead.",
+                Description: "Deprecated singular access-node block.",
                 Elem: &schema.Resource{
                     Schema: map[string]*schema.Schema{
                         "id": {
                             Type:        schema.TypeInt,
                             Optional:    true,
-                            Description: "",
+                            Description: "Writable ID of the referenced access node or access-node group.",
                         },
                         "type": {
                             Type:        schema.TypeInt,
                             Optional:    true,
                             Description: "Type of access node , Ex: 3 - access Node , 28 - Access Node Groups",
+                        },
+                    },
+                },
+            },
+            "accessnodes": {
+                Type:        schema.TypeSet,
+                Optional:    true,
+                Description: "One or more access nodes or access-node groups used by the VM group.",
+                Elem: &schema.Resource{
+                    Schema: map[string]*schema.Schema{
+                        "id": {
+                            Type:        schema.TypeInt,
+                            Optional:    true,
+                            Description: "Writable ID of the referenced access node or access-node group.",
+                        },
+                        "type": {
+                            Type:        schema.TypeInt,
+                            Optional:    true,
+                            Description: "Numeric access-node type. 3 identifies an access node; 28 identifies an access-node group.",
                         },
                     },
                 },
@@ -914,7 +940,8 @@ func resourceVMGroup_V2() *schema.Resource {
                                                 "password": {
                                                     Type:        schema.TypeString,
                                                     Optional:    true,
-                                                    Description: "",
+                                                    Sensitive:   true,
+                                                    Description: "Guest operating-system password. Prefer an existing saved credential reference.",
                                                 },
                                                 "username": {
                                                     Type:        schema.TypeString,
@@ -1021,7 +1048,7 @@ func resourceVMGroup_V2() *schema.Resource {
                                                     Type:        schema.TypeString,
                                                     Optional:    true,
                                                     Sensitive:   true,
-                                                    Description: "",
+                                                    Description: "Guest operating-system password. Prefer an existing saved credential reference.",
                                                 },
                                                 "username": {
                                                     Type:        schema.TypeString,
@@ -1077,7 +1104,7 @@ func resourceVMGroup_V2() *schema.Resource {
                             Type:        schema.TypeString,
                             Optional:    true,
                             Computed:    true,
-                            Description: "False if content in vmgroup has to be appended, by default it will overwrite the content",
+                            Description: "Controls whether VM content replaces existing content (true) or appends to it (false).",
                         },
                     },
                 },
@@ -1831,6 +1858,21 @@ func resourceCreateVMGroup_V2(d *schema.ResourceData, m interface{}) error {
         return fmt.Errorf("create vmgroup succeeded but no subclientId returned")
     }
     d.SetId(strconv.Itoa(*resp.SubclientId))
+    if accessNodes, ok := d.GetOk("accessnodes"); ok {
+        _, err := handler.CvUpdateVMGroup(handler.MsgUpdateVMGroupRequest{
+            AccessNode: build_vmgroup_v2_msgaccessnodemodelset_array(d, accessNodes.(*schema.Set).List()),
+        }, d.Id())
+        if err != nil {
+            return fmt.Errorf("failed to configure access nodes for vmgroup: %s", err)
+        }
+    } else if accessNode, ok := d.GetOk("accessnode"); ok {
+        _, err := handler.CvUpdateVMGroup(handler.MsgUpdateVMGroupRequest{
+            AccessNode: build_vmgroup_v2_msgaccessnodemodelset_array(d, accessNode.(*schema.Set).List()),
+        }, d.Id())
+        if err != nil {
+            return fmt.Errorf("failed to configure access nodes for vmgroup: %s", err)
+        }
+    }
     return resourceReadVMGroup_V2(d, m)
 }
 
@@ -1854,6 +1896,24 @@ func resourceReadVMGroup_V2(d *schema.ResourceData, m interface{}) error {
         d.Set("settings", rtn)
     } else {
         d.Set("settings", make([]map[string]interface{}, 0))
+    }
+    if resp.AccessNodeList != nil {
+        accessNodes := make([]map[string]interface{}, 0, len(resp.AccessNodeList.AccessNode))
+        for _, accessNode := range resp.AccessNodeList.AccessNode {
+            item := make(map[string]interface{})
+            if accessNode.Id != nil {
+                item["id"] = *accessNode.Id
+            }
+            if accessNode.Type != nil {
+                item["type"] = *accessNode.Type
+            }
+            accessNodes = append(accessNodes, item)
+        }
+        d.Set("accessnode", accessNodes)
+        d.Set("accessnodes", accessNodes)
+    } else {
+        d.Set("accessnode", make([]map[string]interface{}, 0))
+        d.Set("accessnodes", make([]map[string]interface{}, 0))
     }
     if rtn, ok := serialize_vmgroup_v2_msgvmdiskfilterpropset_array(d, resp.DiskFilters); ok {
         d.Set("diskfilters", rtn)
@@ -1941,7 +2001,10 @@ func resourceUpdateVMGroup_V2(d *schema.ResourceData, m interface{}) error {
         t_filters = build_vmgroup_v2_msgvmcontent(d, val.([]interface{}))
     }
     var t_accessnode []handler.MsgaccessNodeModelSet
-    if d.HasChange("accessnode") {
+    if d.HasChange("accessnodes") {
+        val := d.Get("accessnodes")
+        t_accessnode = build_vmgroup_v2_msgaccessnodemodelset_array(d, val.(*schema.Set).List())
+    } else if d.HasChange("accessnode") {
         val := d.Get("accessnode")
         t_accessnode = build_vmgroup_v2_msgaccessnodemodelset_array(d, val.(*schema.Set).List())
     }
