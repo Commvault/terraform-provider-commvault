@@ -17,7 +17,7 @@ func resourceAssociateVMToPlan() *schema.Resource {
 			"plan": &schema.Schema{
 				Type:        schema.TypeString,
 				Required:    true,
-				Description: "Specifies the plan name to associate.",
+				Description: "Specifies the plan name to associate. Avoid assigning the same VM a conflicting plan or retention through commvault_vmgroup_v2.",
 			},
 			"vm_name": &schema.Schema{
 				Type:        schema.TypeString,
