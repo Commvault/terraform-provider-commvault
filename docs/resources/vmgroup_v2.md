@@ -9,6 +9,14 @@ description: |-
 
 Use the commvault_vmgroup_v2 resource type to create or delete a VM Group in the Commcell environment.
 
+## VM Group V2 configuration guidance
+
+- **Guest credentials:** Use `existingcredential.credentialid` or `savedcredentials.id` to reference a credential managed outside the VM group. For credentials that differ by operating system or VM, declare the credential on the matching `content.rulegroups` or `content.virtualmachines` entry. Inline `guestcredentials` is supported for direct username/password configuration, and passwords are sensitive values.
+- **Rules:** Rules use `condition`, `name`/`value`, and optional `guid` or `displayname`. `matchrule = "ALL"` requires every rule in the group to match; `matchrule = "ANY"` requires at least one rule. Disk filters use `filtertype`, `name`/`value`, optional `vmname`/`vmguid`, and nested `children`.
+- **Overwrite:** `overwrite = "true"` replaces existing content or disk-filter rules; `overwrite = "false"` appends to them. Omit it when you want the API/default behavior rather than forcing a mode.
+- **Plan and plan-to-VM conflicts:** Do not assign the same VM or client to different plans or VM groups with different retention settings. VM-group plan assignment and `commvault_plan_to_vm` can conflict; keep a single effective plan/retention assignment and coordinate changes deliberately. Commvault server precedence remains authoritative.
+- **Creator associations:** `iscreatorassociation = true` grants the configured permission associations to the user or user group that creates the VM group. It does not grant ownership. Use the owner/security association fields for ownership or administrative access.
+
 ## Example Usage
 **create a VM Group using required fields**
 ```hcl
@@ -115,7 +123,7 @@ resource "commvault_vmgroup_v2" "test-vmgroup" {
 
 Optional:
 
-- `overwrite` (String) True if content in vmgroup has to be overwritten, by default it will append the content
+- `overwrite` (String) Controls replacement versus append behavior: `true` replaces existing content and `false` appends. Omit to use the API/default behavior.
 - `rulegroups` (Block Set) (see [below for nested schema](#nestedblock--content--rulegroups))
 
 <a id="nestedblock--content--rulegroups"></a>
@@ -188,7 +196,7 @@ Optional:
 
 Optional:
 
-- `overwrite` (String) True if content in vmgroup has to be overwritten, by default it will append the content
+- `overwrite` (String) Controls whether disk filters replace (`true`) or append (`false`) existing filters.
 - `rules` (Block Set) (see [below for nested schema](#nestedblock--diskfilters--rules))
 
 <a id="nestedblock--diskfilters--rules"></a>
@@ -199,7 +207,7 @@ Optional:
 - `condition` (String) Operation type for VM rules/filters [CONTAINS, DOES_NOT_CONTAIN, DOES_NOT_EQUAL, ENDS_WITH, EQUALS, STARTS_WITH]
 - `filtertype` (String) [NONE, DISK_PATH, DISK_PATTERN, DISK_VIRTUAL_DEVICE_NODE, DISK_DATASTORE, DISK_LABEL, DISK_TYPE, DISK_ADDRESS, CONTAINER_PATTERN, DISK_TAG]
 - `name` (String) The string to be filtered
-- `overwrite` (String) True if disk filter in vmgroup has to be overwritten, by default it will append the content
+- `overwrite` (String) Controls whether this disk-filter rule replaces (`true`) or appends (`false`) existing rules.
 - `value` (String) The value string to be filtered, in case of disk tag , value of tag to be filtered
 - `vmguid` (String) VM Guid of the Virtual Machine whose disk has to be filtered . This is optional. if not given, all disks of name and type from all Vms added in content will be filtered
 - `vmname` (String) VM Name of the Virtual Machine whose disk has to be filtered . This is optional. if not given, all disks of name and type from all Vms added in content will be filtered
@@ -211,7 +219,7 @@ Optional:
 
 Optional:
 
-- `overwrite` (String) True if content in vmgroup has to be overwritten, by default it will append the content
+- `overwrite` (String) Controls replacement versus append behavior: `true` replaces existing content and `false` appends.
 - `rulegroups` (Block Set) (see [below for nested schema](#nestedblock--filters--rulegroups))
 
 <a id="nestedblock--filters--rulegroups"></a>
