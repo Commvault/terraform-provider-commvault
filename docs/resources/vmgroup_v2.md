@@ -12,9 +12,6 @@ Use the commvault_vmgroup_v2 resource type to create or delete a VM Group in the
 ## VM Group V2 configuration guidance
 
 - **Guest credentials:** Use `existingcredential.credentialid` or `savedcredentials.id` to reference a credential managed outside the VM group. For credentials that differ by operating system or VM, declare the credential on the matching `content.rulegroups` or `content.virtualmachines` entry. Inline `guestcredentials` is supported for direct username/password configuration, and passwords are sensitive values.
-- **Access nodes:** Prefer repeated `accessnodes` blocks. Set `id` to the writable access-node or access-node-group ID and `type` to 3 for an access node or 28 for an access-node group. The singular `accessnode` block is deprecated but remains supported. To migrate, rename every `accessnode` block to `accessnodes` in the same configuration change, retaining the IDs and types; do not configure both names together. Removing all blocks requests an empty access-node list. During creation, the provider creates the group first and then configures access nodes; if that update fails, the error includes the created group ID.
-
-  A previous provider version could populate both aliases in state even when only one (or neither) was configured. If removing all blocks produces an ambiguous-state error, first configure one alias with the existing nodes and apply; then remove it in a second apply. This prevents accidentally clearing nodes that were never managed in configuration.
 - **Rules:** Rules use `condition`, `name`/`value`, and optional `guid` or `displayname`. `matchrule = "ALL"` requires every rule in the group to match; `matchrule = "ANY"` requires at least one rule. Disk filters use `filtertype`, `name`/`value`, optional `vmname`/`vmguid`, and nested `children`.
 - **Overwrite:** `overwrite = "true"` replaces existing content or disk-filter rules; `overwrite = "false"` appends to them. Omit it when you want the API/default behavior rather than forcing a mode.
 - **Plan and plan-to-VM conflicts:** Do not assign the same VM or client to different plans or VM groups with different retention settings. VM-group plan assignment and `commvault_plan_to_vm` can conflict; keep a single effective plan/retention assignment and coordinate changes deliberately. Commvault server precedence remains authoritative.
@@ -108,8 +105,7 @@ resource "commvault_vmgroup_v2" "test-vmgroup" {
 
 ### Optional
 
-- `accessnode` (Deprecated Block Set) (see [below for nested schema](#nestedblock--accessnode))
-- `accessnodes` (Block Set) Preferred repeated access-node or access-node-group configuration.
+- `accessnode` (Block Set) (see [below for nested schema](#nestedblock--accessnode))
 - `activitycontrol` (Block List) (see [below for nested schema](#nestedblock--activitycontrol))
 - `diskfilters` (Block List) (see [below for nested schema](#nestedblock--diskfilters))
 - `enablefileindexing` (String) True if file indexing needs to be enabled
@@ -177,17 +173,9 @@ Read-Only:
 <a id="nestedblock--accessnode"></a>
 ### Nested Schema for `accessnode`
 
-Optional:
+Read-Only:
 
-- `id` (Number) ID of the access node or access-node group.
-- `type` (Number) Access-node type; 3 for a node or 28 for a group.
-
-### Nested Schema for `accessnodes`
-
-Optional:
-
-- `id` (Number) ID of the access node or access-node group.
-- `type` (Number) Access-node type; 3 for a node or 28 for a group.
+- `id` (Number) The ID of this resource.
 
 
 <a id="nestedblock--activitycontrol"></a>

@@ -882,40 +882,18 @@ func resourceVMGroup_V2() *schema.Resource {
             "accessnode": {
                 Type:        schema.TypeSet,
                 Optional:    true,
-                ConflictsWith: []string{"accessnodes"},
-                Deprecated:  "Use accessnodes instead.",
-                Description: "Deprecated singular access-node block.",
+                Description: "",
                 Elem: &schema.Resource{
                     Schema: map[string]*schema.Schema{
                         "id": {
                             Type:        schema.TypeInt,
                             Optional:    true,
-                            Description: "Writable ID of the referenced access node or access-node group.",
+                            Description: "",
                         },
                         "type": {
                             Type:        schema.TypeInt,
                             Optional:    true,
                             Description: "Type of access node , Ex: 3 - access Node , 28 - Access Node Groups",
-                        },
-                    },
-                },
-            },
-            "accessnodes": {
-                Type:        schema.TypeSet,
-                Optional:    true,
-                ConflictsWith: []string{"accessnode"},
-                Description: "One or more access nodes or access-node groups used by the VM group.",
-                Elem: &schema.Resource{
-                    Schema: map[string]*schema.Schema{
-                        "id": {
-                            Type:        schema.TypeInt,
-                            Optional:    true,
-                            Description: "Writable ID of the referenced access node or access-node group.",
-                        },
-                        "type": {
-                            Type:        schema.TypeInt,
-                            Optional:    true,
-                            Description: "Numeric access-node type. 3 identifies an access node; 28 identifies an access-node group.",
                         },
                     },
                 },
@@ -1710,16 +1688,6 @@ func resourceVMGroup_V2() *schema.Resource {
     }
 }
 
-func vmGroupV2ConfiguredAccessNodes(d *schema.ResourceData) (*schema.Set, bool) {
-    if value, ok := d.GetOk("accessnodes"); ok {
-        return value.(*schema.Set), true
-    }
-    if value, ok := d.GetOk("accessnode"); ok {
-        return value.(*schema.Set), true
-    }
-    return nil, false
-}
-
 func resourceCreateVMGroup_V2(d *schema.ResourceData, m interface{}) error {
     // API: (POST) /v5/VmGroup
     vmGroupName := d.Get("name").(string)
@@ -1875,15 +1843,6 @@ func resourceCreateVMGroup_V2(d *schema.ResourceData, m interface{}) error {
         return fmt.Errorf("create vmgroup succeeded but no subclientId returned")
     }
     d.SetId(strconv.Itoa(*resp.SubclientId))
-    if accessNodes, ok := vmGroupV2ConfiguredAccessNodes(d); ok {
-        nodes := build_vmgroup_v2_msgaccessnodemodelset_array(d, accessNodes.List())
-        _, err := handler.CvUpdateVMGroup(handler.MsgUpdateVMGroupRequest{
-            AccessNode: nodes,
-        }, d.Id())
-        if err != nil {
-            return fmt.Errorf("failed to configure access nodes for vmgroup %s: %w", d.Id(), err)
-        }
-    }
     return resourceReadVMGroup_V2(d, m)
 }
 
@@ -1907,33 +1866,6 @@ func resourceReadVMGroup_V2(d *schema.ResourceData, m interface{}) error {
         d.Set("settings", rtn)
     } else {
         d.Set("settings", make([]map[string]interface{}, 0))
-    }
-    if resp.AccessNodeList != nil && resp.AccessNodeList.AccessNode != nil {
-        for _, key := range []string{"accessnode", "accessnodes"} {
-            if configured, ok := d.GetOk(key); ok {
-                untypedIDs := make(map[int]bool)
-                for _, raw := range configured.(*schema.Set).List() {
-                    node := raw.(map[string]interface{})
-                    if id := node["id"].(int); id != 0 && node["type"].(int) == 0 {
-                        untypedIDs[id] = true
-                    }
-                }
-                accessNodes := make([]map[string]interface{}, 0, len(resp.AccessNodeList.AccessNode))
-                for _, accessNode := range resp.AccessNodeList.AccessNode {
-                    item := make(map[string]interface{})
-                    if accessNode.Id != nil {
-                        item["id"] = *accessNode.Id
-                    }
-                    if accessNode.Type != nil && (accessNode.Id == nil || !untypedIDs[*accessNode.Id]) {
-                        item["type"] = *accessNode.Type
-                    }
-                    accessNodes = append(accessNodes, item)
-                }
-                if err := d.Set(key, accessNodes); err != nil {
-                    return fmt.Errorf("failed to set %s: %w", key, err)
-                }
-            }
-        }
     }
     if rtn, ok := serialize_vmgroup_v2_msgvmdiskfilterpropset_array(d, resp.DiskFilters); ok {
         d.Set("diskfilters", rtn)
@@ -2021,18 +1953,9 @@ func resourceUpdateVMGroup_V2(d *schema.ResourceData, m interface{}) error {
         t_filters = build_vmgroup_v2_msgvmcontent(d, val.([]interface{}))
     }
     var t_accessnode []handler.MsgaccessNodeModelSet
-    if d.HasChange("accessnode") || d.HasChange("accessnodes") {
-        nodes := []handler.MsgaccessNodeModelSet{}
-        if configured, ok := vmGroupV2ConfiguredAccessNodes(d); ok {
-            nodes = build_vmgroup_v2_msgaccessnodemodelset_array(d, configured.List())
-        } else {
-            oldNode, _ := d.GetChange("accessnode")
-            oldNodes, _ := d.GetChange("accessnodes")
-            if oldNode.(*schema.Set).Len() > 0 && oldNodes.(*schema.Set).Len() > 0 {
-                return fmt.Errorf("cannot safely remove access nodes because both aliases exist in prior state; first configure either accessnode or accessnodes and apply, then remove it")
-            }
-        }
-        t_accessnode = nodes
+    if d.HasChange("accessnode") {
+        val := d.Get("accessnode")
+        t_accessnode = build_vmgroup_v2_msgaccessnodemodelset_array(d, val.(*schema.Set).List())
     }
     var t_content *handler.MsgvmContent
     if d.HasChange("content") {

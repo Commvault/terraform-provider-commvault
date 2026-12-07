@@ -1150,15 +1150,7 @@ func CvDeleteVMGroup(VmGroupId string) (*MsgDeleteVMGroupResponse, error) {
 
 func CvUpdateVMGroup(updateVMGroupRequest MsgUpdateVMGroupRequest, VmGroupId string) (*MsgUpdateVMGroupResponse, error) {
     //API: (PUT) /V4/VmGroup/{VmGroupId}
-    type updateRequest MsgUpdateVMGroupRequest
-    var accessNode *[]MsgaccessNodeModelSet
-    if updateVMGroupRequest.AccessNode != nil {
-        accessNode = &updateVMGroupRequest.AccessNode
-    }
-    reqBody, err := json.Marshal(struct {
-        updateRequest
-        AccessNode *[]MsgaccessNodeModelSet `json:"accessNode,omitempty"`
-    }{updateRequest: updateRequest(updateVMGroupRequest), AccessNode: accessNode})
+    reqBody, err := json.Marshal(updateVMGroupRequest)
     if err != nil {
         return nil, fmt.Errorf("marshal VM group update: %w", err)
     }
