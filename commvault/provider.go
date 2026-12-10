@@ -182,10 +182,14 @@ func providerConfigure(data *schema.ResourceData) (i interface{}, err error) {
 		os.Setenv("AuthToken", os.Getenv("CV_TER_TOKEN"))
 		os.Setenv("CV_BOOTSTRAP_TOKEN", "")
 	} else if os.Getenv("CV_TER_PASSWORD") != "" {
-		handler.LoginWithProviderCredentials(username, os.Getenv("CV_TER_PASSWORD"))
+		if err := handler.LoginWithProviderCredentials(username, os.Getenv("CV_TER_PASSWORD")); err != nil {
+			return nil, err
+		}
 		os.Setenv("CV_BOOTSTRAP_TOKEN", "")
 	} else {
-		handler.LoginWithProviderCredentials(username, password)
+		if err := handler.LoginWithProviderCredentials(username, password); err != nil {
+			return nil, err
+		}
 		os.Setenv("CV_BOOTSTRAP_TOKEN", "")
 	}
 

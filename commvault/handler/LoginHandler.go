@@ -139,7 +139,8 @@ func GenerateAuthToken(username string, password string) string {
 	}
 }
 
-func LoginWithProviderCredentials(username string, password string) {
+func LoginWithProviderCredentials(username string, password string) error {
+	os.Setenv("AuthToken", "")
 	url := os.Getenv("CV_CSIP") + "/login"
 	loginReq := DM2ContentIndexingCheckCredentialReq{
 		Username: username,
@@ -149,12 +150,17 @@ func LoginWithProviderCredentials(username string, password string) {
 	loginXML, _ := xml.Marshal(&loginReq)
 	respBody, err := makeHttpRequestErr(url, http.MethodPost, XML, loginXML, XML, "", 0)
 	if err != nil {
-		LogEntry("LoginWithProviderCredentials", "Error: "+err.Error())
-	} else {
-		var loginResponse DM2ContentIndexingCheckCredentialResp
-		xml.Unmarshal(respBody, &loginResponse)
-		os.Setenv("AuthToken", loginResponse.Token)
+		return fmt.Errorf("login request failed: %w", err)
 	}
+	var loginResponse DM2ContentIndexingCheckCredentialResp
+	if err := xml.Unmarshal(respBody, &loginResponse); err != nil {
+		return fmt.Errorf("invalid login response: %w", err)
+	}
+	if loginResponse.Token == "" {
+		return fmt.Errorf("login failed: server returned no authentication token; check credentials and server login response")
+	}
+	os.Setenv("AuthToken", loginResponse.Token)
+	return nil
 }
 
 type LoginReq struct {

@@ -29,14 +29,19 @@ func datasourcePlan() *schema.Resource {
 }
 
 func datasourceReadPlan(d *schema.ResourceData, m interface{}) error {
-	resp, _ := handler.CvPlanIdByName(d.Get("name").(string))
-	
-	d.Set("type", 158)
+	name := d.Get("name").(string)
+	resp, err := handler.CvPlanIdByName(name)
+	if err != nil {
+		return fmt.Errorf("lookup plan %q: %w", name, err)
+	}
 
 	if resp.Plans != nil && len(resp.Plans) > 0 && resp.Plans[0].Plan.PlanId > 0 {
+		if err := d.Set("type", 158); err != nil {
+			return fmt.Errorf("set plan type: %w", err)
+		}
 		d.SetId(strconv.Itoa(resp.Plans[0].Plan.PlanId))
 	} else {
-		return fmt.Errorf("unknown plan %s", d.Get("name").(string))
+		return fmt.Errorf("unknown plan %q; verify that it exists and is accessible", name)
 	}
 
 	return nil

@@ -2,6 +2,7 @@ package handler
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"net/url"
 	"os"
@@ -118,9 +119,14 @@ func CvPlanIdByName(name string) (*MsgReadPlanDS, error) {
 	url := os.Getenv("CV_CSIP") + "/Plan?fq=" + urlEscape("name:eq:") + urlEscape(name)
 	token := os.Getenv("AuthToken")
 	respBody, err := makeHttpRequestErr(url, http.MethodGet, JSON, nil, JSON, token, 0)
+	if err != nil {
+		return nil, err
+	}
 	var respObj MsgReadPlanDS
-	json.Unmarshal(respBody, &respObj)
-	return &respObj, err
+	if err := json.Unmarshal(respBody, &respObj); err != nil {
+		return nil, fmt.Errorf("decode plan lookup response: %w", err)
+	}
+	return &respObj, nil
 }
 
 type MsgReadUserGroupDS struct {

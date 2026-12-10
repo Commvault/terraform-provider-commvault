@@ -1,6 +1,9 @@
 package commvault
 
 import (
+	"fmt"
+	"net/http"
+	"net/http/httptest"
 	"os"
 	"testing"
 
@@ -26,6 +29,25 @@ func TestProvider(t *testing.T) {
 
 func TestProvider_impl(t *testing.T) {
 	var _ terraform.ResourceProvider = Provider()
+}
+
+func TestProviderConfigureRejectsFailedLogin(t *testing.T) {
+	server := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		fmt.Fprint(w, `<DM2ContentIndexing_CheckCredentialResp><errList errorCode="1116"/></DM2ContentIndexing_CheckCredentialResp>`)
+	}))
+	defer server.Close()
+	t.Setenv("CV_TER_TOKEN", "")
+	t.Setenv("CV_TER_PASSWORD", "")
+	t.Setenv("AuthToken", "stale-token")
+
+	d := schema.TestResourceDataRaw(t, Provider().Schema, map[string]interface{}{
+		"web_service_url": server.URL,
+		"user_name":       "test",
+		"password":        "encoded-password",
+	})
+	if _, err := providerConfigure(d); err == nil {
+		t.Fatal("expected provider configuration to fail after rejected login")
+	}
 }
 
 func testAccPreCheck(t *testing.T) {
