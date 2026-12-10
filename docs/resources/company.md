@@ -49,8 +49,8 @@ resource "commvault_company" "Company1"{
 
 ### Optional
 
-- **associated_smtp** (String) Specifies the SMTP address of the company.
-- **send_email** (Boolean) Specifies whether email needs to be sent ot not
-- **plans** (Set of String) Specifies the data protection plans to use for the company. The plans you select are the plans that the tenant administrator can choose from.
-- **company_id** (Number) Specifies the company id to which the child company should be associated with.
+- **associated_smtp** (String) Specifies the SMTP address of the company. Defaults to an empty string; when omitted, the provider sends an empty string in the `emailDomainNames` request field.
+- **send_email** (Boolean) Specifies whether Commvault sends a welcome email to the primary contact (`email`) when the company is created. Defaults to `false`.
+- **plans** (Set of String) Specifies the data protection plans the tenant administrator can choose from. Defaults to an empty set; when omitted, the provider sends an empty `planDetails` list.
+- **company_id** (Number) Numeric ID of the parent company under which to create this company. The parent must have **Allow to Manage Other Companies** enabled; otherwise, the creation request is rejected. The provider sends the ID as the `operatorCompanyId` header, which switches the request to that company's operator context. It defaults to `0`, which does not switch operator-company context. This argument is used during creation; the provider does not update the parent of an existing company.
 - **id** (String) The ID of this resource.

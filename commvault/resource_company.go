@@ -51,13 +51,14 @@ func resourceCompany() *schema.Resource {
 			"send_email": &schema.Schema{
 				Type:        schema.TypeBool,
 				Optional:    true,
-				Description: "Specifies whether  email needs to be sent ot not",
+				Default:     false,
+				Description: "Specifies whether Commvault sends a welcome email to the primary contact when the company is created.",
 			},
 			"company_id": &schema.Schema{
 				Type:        schema.TypeInt,
 				Optional:    true,
 				Default:     0,
-				Description: "Specifies  the company id to which the child company should be associated with.",
+				Description: "Specifies the numeric ID of the parent company for creation. The parent must have Allow to Manage Other Companies enabled. Defaults to 0, which does not switch operator-company context.",
 			},
 		},
 	}
