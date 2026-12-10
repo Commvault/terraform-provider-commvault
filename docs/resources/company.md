@@ -54,3 +54,5 @@ resource "commvault_company" "Company1"{
 - **plans** (Set of String) Specifies the data protection plans the tenant administrator can choose from. Defaults to an empty set; when omitted, the provider sends an empty `planDetails` list.
 - **company_id** (Number) Numeric ID of the parent company under which to create this company. The parent must have **Allow to Manage Other Companies** enabled; otherwise, the creation request is rejected. The provider sends the ID as the `operatorCompanyId` header, which switches the request to that company's operator context. It defaults to `0`, which does not switch operator-company context. This argument is used during creation; the provider does not update the parent of an existing company.
 - **id** (String) The ID of this resource.
+
+If a previous failed creation left resource ID `0` in Terraform state, refresh clears that invalid ID and Terraform plans to create the company again. Check Commvault for an existing company before applying, because the original request might have created it despite returning an invalid response. This recovery does not change the separate `company_id` argument.

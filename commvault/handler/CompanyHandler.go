@@ -2,6 +2,7 @@ package handler
 
 import (
 	"encoding/json"
+	"fmt"
 	"net/http"
 	"os"
 )
@@ -9,14 +10,22 @@ import (
 func CompanyUpdate(rpoinmin string, slaInMinutes string, id string) {
 }
 
-func CompanyCreate(createCompanyReq CreateCompanyReq, companyID int) *ApiCreateCompanyResp {
-	companyCreateJSON, _ := json.Marshal(createCompanyReq)
+func CompanyCreate(createCompanyReq CreateCompanyReq, companyID int) (*ApiCreateCompanyResp, error) {
+	companyCreateJSON, err := json.Marshal(createCompanyReq)
+	if err != nil {
+		return nil, fmt.Errorf("encode company creation request: %w", err)
+	}
 	url := os.Getenv("CV_CSIP") + "/Organization"
 	token := os.Getenv("AuthToken")
-	respBody := makeHttpRequest(url, http.MethodPost, JSON, companyCreateJSON, JSON, token, companyID)
+	respBody, err := makeHttpRequestErr(url, http.MethodPost, JSON, companyCreateJSON, JSON, token, companyID)
+	if err != nil {
+		return nil, fmt.Errorf("company creation request failed: %w", err)
+	}
 	var apiCreateCompanyResp ApiCreateCompanyResp
-	json.Unmarshal(respBody, &apiCreateCompanyResp)
-	return &apiCreateCompanyResp
+	if err := json.Unmarshal(respBody, &apiCreateCompanyResp); err != nil {
+		return nil, fmt.Errorf("decode company creation response: %w", err)
+	}
+	return &apiCreateCompanyResp, nil
 }
 
 func CompanyDeactivate(id string) *ApiCreateCompanyResp {

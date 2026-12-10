@@ -7,7 +7,13 @@ description: |-
 
 # commvault_plan (Data Source)
 
+Looks up an existing plan by name and returns its ID. The plan must be visible to the configured provider account; this data source does not create it.
 
+```hcl
+data "commvault_plan" "example" {
+  name = "existing-plan"
+}
+```
 
 
 ## Schema

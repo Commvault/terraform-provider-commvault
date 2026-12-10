@@ -2,6 +2,7 @@ package commvault
 
 import (
 	"fmt"
+	"log"
 	"strconv"
 
 	"terraform-provider-commvault/commvault/handler"
@@ -88,10 +89,16 @@ func resourceCompanyCreate(d *schema.ResourceData, m interface{}) error {
 	} else {
 		createCompanyReq.OrganizationInfo.PlanDetails = make([]handler.PlanDetails, 0)
 	}
-	companyResp := handler.CompanyCreate(createCompanyReq, d.Get("company_id").(int))
+	companyResp, err := handler.CompanyCreate(createCompanyReq, d.Get("company_id").(int))
+	if err != nil {
+		return err
+	}
 	errorCode := companyResp.Response.ErrorCode
 	if errorCode != 0 {
-		return fmt.Errorf("Company creation failed")
+		return fmt.Errorf("company creation failed: code %d: %s", errorCode, companyResp.Response.ErrorString)
+	}
+	if companyResp.Response.Entity.ProviderID <= 0 {
+		return fmt.Errorf("company creation returned no valid company ID; check Commvault for a company that may have been created")
 	}
 	providerID := strconv.Itoa(companyResp.Response.Entity.ProviderID)
 	d.SetId(providerID)
@@ -99,6 +106,10 @@ func resourceCompanyCreate(d *schema.ResourceData, m interface{}) error {
 }
 
 func resourceCompanyRead(d *schema.ResourceData, m interface{}) error {
+	if d.Id() == "0" {
+		log.Printf("[WARN] Company has invalid state ID 0; clearing state. Check Commvault for an existing company before applying.")
+		d.SetId("")
+	}
 	return nil
 }
 
