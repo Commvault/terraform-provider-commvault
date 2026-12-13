@@ -9,6 +9,9 @@ description: |-
 
 Use the commvault_company resource type to create or delete a Company in the Commcell environment.
 
+## Deletion authorization
+
+Depending on Commvault authorization settings, deleting a company may require administrator authorization. Commvault may report: "Delete requires authorization - An email will be sent to the administrators." Terraform displays the API error during destroy and retains the resource in state when deletion is not confirmed. Follow your administrator's authorization process before retrying. The provider deactivates the company before requesting deletion, so the company may remain deactivated while authorization is pending.
 
 ## Syntax
 

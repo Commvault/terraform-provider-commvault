@@ -119,13 +119,11 @@ func resourceCompanyUpdate(d *schema.ResourceData, m interface{}) error {
 
 func resourceCompanyDelete(d *schema.ResourceData, m interface{}) error {
 	providerID := d.Id()
-	deactivateResp := handler.CompanyDeactivate(providerID)
-	if deactivateResp.Response.ErrorCode != 0 {
-		return fmt.Errorf("Error in Deactivatoin of Company")
+	if err := handler.CompanyDeactivate(providerID); err != nil {
+		return err
 	}
-	genericResp := handler.CompanyDelete(providerID)
-	if genericResp.ErrorCode != 0 {
-		return fmt.Errorf("Error in Deletion of Company")
+	if err := handler.CompanyDelete(providerID); err != nil {
+		return err
 	}
 	d.SetId("")
 	return nil
