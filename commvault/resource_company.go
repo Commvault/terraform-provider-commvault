@@ -37,7 +37,7 @@ func resourceCompany() *schema.Resource {
 				Type:        schema.TypeSet,
 				Optional:    true,
 				Elem:        &schema.Schema{Type: schema.TypeString},
-				Description: "Specifies the data protection plans to use for the company. The plans you select are the plans that the tenant administrator can choose from.",
+				Description: "Plan names to associate during company creation. Changes to plans on an existing company are not supported.",
 			},
 			"company_alias": &schema.Schema{
 				Type:        schema.TypeString,
@@ -114,18 +114,20 @@ func resourceCompanyRead(d *schema.ResourceData, m interface{}) error {
 }
 
 func resourceCompanyUpdate(d *schema.ResourceData, m interface{}) error {
+	if d.HasChange("plans") {
+		d.Partial(true)
+		return fmt.Errorf("updating company plans is not supported; manage plan associations in Commvault and reconcile Terraform configuration separately")
+	}
 	return nil
 }
 
 func resourceCompanyDelete(d *schema.ResourceData, m interface{}) error {
 	providerID := d.Id()
-	deactivateResp := handler.CompanyDeactivate(providerID)
-	if deactivateResp.Response.ErrorCode != 0 {
-		return fmt.Errorf("Error in Deactivatoin of Company")
+	if err := handler.CompanyDeactivate(providerID); err != nil {
+		return err
 	}
-	genericResp := handler.CompanyDelete(providerID)
-	if genericResp.ErrorCode != 0 {
-		return fmt.Errorf("Error in Deletion of Company")
+	if err := handler.CompanyDelete(providerID); err != nil {
+		return err
 	}
 	d.SetId("")
 	return nil
