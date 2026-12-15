@@ -11,28 +11,23 @@ Use the commvault_awsprotectiongroup resource type to create, update or delete a
 
 ## Example Usage
 
+The examples assume a `commvault_cloudconnection.aws_org` resource configured as shown in [`commvault_cloudconnection`](cloudconnection.md). Referencing its name below lets Terraform order the connection before the protection group.
+
 **Create Protection Group for RDS with all accounts and tag based content**
 
 ```hcl
 resource "commvault_awsprotectiongroup" "example_pg_1" {
-  name    = “PG-RDS”
+  name             = "PG-RDS"
   allcloudaccounts = "true"        
 
-  # If the protection group is intended to be tied to the cloud connection created above:
- 
   cloudconnection {
-    name = “AWSOrgConnection”
+    name = commvault_cloudconnection.aws_org.name
   }
 
-  # Plan block 
   plan {
-    
-    name = “RDS-Plan”
-    # name can be added if needed, e.g. name = "Default Plan"
+    name = "RDS-Plan"
   }
 
-
-  # content -> one content block with matchRule ALL and one TAG rule (value "true")
   content {
     matchrule   = "ALL"
     description = "Auto-generated from user input"
@@ -41,30 +36,16 @@ resource "commvault_awsprotectiongroup" "example_pg_1" {
       type      = "TAG"
       condition = "EQUALS"
       name      = "backup"
-      value	= "true"
-    
+      value     = "true"
     }
   }
 
-  # workloads -> single workload with name "Aurora and RDS Snapshot"
   workloads {
     workload {
       name = "Aurora and RDS Snapshot"
-      id = 8004
-     #####################
-     # ForDocumentDB	
-     # id = 8027
-     # name = DocumentDB
-     # ForEC2
-     # id = 10301
-     # name = EC2
-     # ForEFS	
-     # id = 6023
-     # name = EFS
-     #####################
+      id   = 8004
     }
   }
-
 }
 ```
 
@@ -72,29 +53,23 @@ resource "commvault_awsprotectiongroup" "example_pg_1" {
 
 ```hcl
 resource "commvault_awsprotectiongroup" "example_pg_1" {
-  name    = “PG-RDS”
+  name             = "PG-RDS"
   allcloudaccounts = "false"        
 
-  # If the protection group is intended to be tied to the cloud connection created above:
- 
   cloudconnection {
-    name = “AWSOrgConnection”
+    name = commvault_cloudconnection.aws_org.name
   }
 
-  # Plan block 
   plan {
-    
-    name = “RDS-Plan”
-    # name can be added if needed, e.g. name = "Default Plan"
+    name = "RDS-Plan"
   }
 
   cloudaccounts {
     name  = "account-1"
-    id    = "xxxxxxxxxxxxxx"
-    email = ops@company.com
+    id    = "123456789012"
+    email = "ops@company.com"
   }
 
-  # content -> one content block with matchRule ALL and one TAG rule (value "true")
   content {
     matchrule   = "ALL"
     description = "Auto-generated from user input"
@@ -103,30 +78,24 @@ resource "commvault_awsprotectiongroup" "example_pg_1" {
       type      = "TAG"
       condition = "EQUALS"
       name      = "backup"
-      value	= "true"
-    
+      value     = "true"
     }
   }
 
-  # workloads -> single workload with name "Aurora and RDS Snapshot"
   workloads {
     workload {
       name = "Aurora and RDS Snapshot"
-      id = 8004
-     #####################
-     # ForDocumentDB	
-     # id = 8027
-     # name = DocumentDB
-     # ForEC2
-     # id = 10301
-     # name = EC2
-     # ForEFS	
-     # id = 6023
-     # name = EFS
-     #####################
+      id   = 8004
     }
   }
+}
+```
 
+For AWS organization account discovery, `backupserviceaccountid` is the AWS account ID of the account hosting the Commvault backup infrastructure. It maps to the Milkyway API's `backupServiceAccountId` field; it is not a CommCell company ID, a cloud-connection resource ID, or the cloud connection's `iamroleaccountid` (which identifies the account containing the IAM role used for authentication).
+
+```hcl
+awsaccountdiscoverydetails {
+  backupserviceaccountid = "123456789012"
 }
 ```
 
@@ -164,7 +133,7 @@ resource "commvault_awsprotectiongroup" "example_pg_1" {
 Optional:
 
 - `accountaccessnodes` (Block Set) List of servers and server groups to use to access the onboarded accounts (see [below for nested schema](#nestedblock--awsaccountdiscoverydetails--accountaccessnodes))
-- `backupserviceaccountid` (String) Id of the account that hosts the Commvault backup infrastructure
+- `backupserviceaccountid` (String) AWS account ID of the account hosting the Commvault backup infrastructure. This is the account ID sent as `backupServiceAccountId` for AWS organization account discovery, not a Commvault company ID, cloud connection ID, or the cloud connection's `iamroleaccountid`.
 - `rolenamewithpath` (String) Name of IAM role to assume to access accounts in the organization
 
 <a id="nestedblock--awsaccountdiscoverydetails--accountaccessnodes"></a>

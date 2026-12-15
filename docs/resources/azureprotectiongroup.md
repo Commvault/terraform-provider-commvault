@@ -44,7 +44,7 @@ description: |-
 Optional:
 
 - `accountaccessnodes` (Block Set) List of servers and server groups to use to access the onboarded accounts (see [below for nested schema](#nestedblock--awsaccountdiscoverydetails--accountaccessnodes))
-- `backupserviceaccountid` (String) Id of the account that hosts the Commvault backup infrastructure
+- `backupserviceaccountid` (String) AWS account ID of the account hosting the Commvault backup infrastructure. This is the account ID sent as `backupServiceAccountId` for AWS organization account discovery, not a Commvault company ID, cloud connection ID, or the cloud connection's `iamroleaccountid`.
 - `rolenamewithpath` (String) Name of IAM role to assume to access accounts in the organization
 
 <a id="nestedblock--awsaccountdiscoverydetails--accountaccessnodes"></a>
