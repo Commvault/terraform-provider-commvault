@@ -44,7 +44,12 @@ func resourceCloudConnection() *schema.Resource {
                 Type:        schema.TypeString,
                 Optional:    true,
                 Computed:    true,
-                Description: "Cloud type for the connection. [AMAZON_WEB_SERVICES, MICROSOFT_AZURE, none, aws, azure, googleCloud]",
+                Description: "Cloud type for the connection. Supported values: aws, azure, googleCloud.",
+                ValidateFunc: validateRDSStringEnum(
+                    "aws",
+                    "azure",
+                    "googleCloud",
+                ),
             },
             "cloudspecificconfiguration": {
                 Type:        schema.TypeList,
