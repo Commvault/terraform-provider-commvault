@@ -399,7 +399,7 @@ func resourceAWSProtectionGroup() *schema.Resource {
                             Type:        schema.TypeString,
                             Optional:    true,
                             Computed:    true,
-                            Description: "Id of the account that hosts the Commvault backup infrastructure",
+                            Description: "AWS account ID of the account hosting the Commvault backup infrastructure. Sent as backupServiceAccountId for AWS organization account discovery; this is not a Commvault company ID or cloud connection ID, and differs from the cloud connection's iamroleaccountid.",
                         },
                     },
                 },

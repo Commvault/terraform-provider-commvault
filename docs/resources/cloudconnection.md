@@ -11,81 +11,94 @@ description: |-
 
 ## Example Usage
 
-**Create AWS Cloud Connection with all accounts and specific regions with identity center owner detection**
+**Create an AWS organization cloud connection for all accounts**
 
 ```hcl
-resource "commvault_cloudconnection" "org_aws_1" {
-  name               =  “AWSOrgConnection”
-  startdiscoveryjob  = "true"
-  connectiontype     = "OrganizationLevel"
-  cloudtype          = "aws"
-  enablediscovery    = "true"   # optional: whether discovery should run; set as needed
+resource "commvault_cloudconnection" "aws_org" {
+  name              = "AWSOrgConnection"
+  startdiscoveryjob = "true"
+  connectiontype    = "OrganizationLevel"
+  cloudtype         = "aws"
+  enablediscovery   = "true"
 
-  # Cloud-specific configuration block (AWS)
   cloudspecificconfiguration {
     aws {
-      regions         = “us-east-1, us-east-2”
-      iamroleaccountid = “xxxxxxxxxxxxx”
+      regions          = "us-east-1,us-east-2"
+      iamroleaccountid = "123456789012"
 
       organizationconfiguration {
-        enableownerdetection = “true”
+        enableownerdetection = "true"
 
-        # Optional owner detection configuration (only needed when enableownerdetection = "true")
-        # Uncomment and adapt if you use identity center owner detection
         ownerdetectionconfiguration {
-           identitycenterregion = "us-east-2"
-           ownerpermissionsets = ["Admin", "PowerUser"]
+          identitycenterregion = "us-east-2"
+          ownerpermissionsets  = ["Admin", "PowerUser"]
         }
 
         content {
-          discoverallaccounts = “true”
-          
-        } # end content
-      } # end organizationconfiguration
-    } # end aws
-  } # end cloudspecificconfiguration
- 
+          discoverallaccounts = "true"
+        }
+      }
+    }
+  }
 }
 ```
 
-**Create AWS Cloud Connection with specifc accounts and all regions with no identity center owner detection**
+**Alternative: select specific AWS accounts without owner detection**
 
 ```hcl
-resource "commvault_cloudconnection" "org_aws_1" {
-  name               =  “AWSOrgConnection”
-  startdiscoveryjob  = "true"
-  connectiontype     = "OrganizationLevel"
-  cloudtype          = "aws"
-  enablediscovery    = "true"   # optional: whether discovery should run; set as needed
+resource "commvault_cloudconnection" "aws_org_selected_accounts" {
+  name              = "AWSOrgConnectionSelected"
+  startdiscoveryjob = "true"
+  connectiontype    = "OrganizationLevel"
+  cloudtype         = "aws"
+  enablediscovery   = "true"
 
-  # Cloud-specific configuration block (AWS)
   cloudspecificconfiguration {
     aws {
-      regions         = “default”
-      iamroleaccountid = “xxxxxxxxxxxxx”
+      regions          = "default"
+      iamroleaccountid = "123456789012"
 
       organizationconfiguration {
-        enableownerdetection = “false”
+        enableownerdetection = "false"
 
         content {
-          discoverallaccounts = “false”
-          # Explicit accounts mapping (if discoverallaccounts = "false")
-          # This provider schema expects 'accounts' as a set of objects.
-          # Add one accounts { ... } block per account in your org you want to enumerate.
-         accounts {
+          discoverallaccounts = "false"
+
+          accounts {
             name = "account-1"
-            id    = "xxxxxxxxxxxx"
-            email = ops@company.com
-          }	
-          
-        } # end content
-      } # end organizationconfiguration
-    } # end aws
-  } # end cloudspecificconfiguration
- 
+            id   = "123456789012"
+            email = "ops@company.com"
+          }
+        }
+      }
+    }
+  }
 }
 ```
 
+## Ordering with a Protection Group
+
+A protection group can refer to a cloud connection. Reference the connection resource instead of repeating its name as a literal; Terraform will then create the connection before the protection group. Add the plan, workloads, and content needed for your protection scenario:
+
+```hcl
+resource "commvault_awsprotectiongroup" "aws_org" {
+  name = "AWS Organization Protection Group"
+
+  cloudconnection {
+    name = commvault_cloudconnection.aws_org.name
+  }
+}
+```
+
+See [`commvault_awsprotectiongroup`](awsprotectiongroup.md) for its full schema and examples.
+
+## Cloud Connections and Hypervisors
+
+`commvault_cloudconnection` configures a cloud-provider connection and its account discovery settings through the Cloud Connection API. A linked protection group uses that connection and defines its protection-group configuration, such as workloads and content.
+
+This is a different Commvault object from a traditional virtualization hypervisor. For example, `commvault_hypervisor_aws` manages an AWS hypervisor through the Hypervisor API, including its access nodes and authentication settings. A cloud connection does not configure or replace that hypervisor resource, and a hypervisor resource does not configure the cloud connection.
+
+Choose the cloud connection workflow for cloud account or organization discovery and use the hypervisor resource when your workflow requires configuring a virtualization hypervisor. They are separate resources and should only both be configured when the environment requires both objects. See [`commvault_hypervisor_aws`](hypervisor_aws.md).
 
 
 <!-- schema generated by tfplugindocs -->
