@@ -231,7 +231,7 @@ func resourceAzureProtectionGroup() *schema.Resource {
             "contentfilter": {
                 Type:        schema.TypeSet,
                 Optional:    true,
-                Description: "",
+                Description: "Create: exclusion/include filter rule groups sent as contentFilter.",
                 Elem: &schema.Resource{
                     Schema: map[string]*schema.Schema{
                         "guestcredentialassocid": {
@@ -549,12 +549,13 @@ func resourceAzureProtectionGroup() *schema.Resource {
                 Type:        schema.TypeString,
                 Optional:    true,
                 Computed:    true,
-                Description: "Specifies the operation to be performed on ruleGroups list [OVERWRITE, ADD, MODIFY, DELETE]",
+                Description: "Update-only operation for content rule groups [OVERWRITE, ADD, MODIFY, DELETE]. The provider's declarative create flow does not require this field.",
+                ValidateFunc: validateRDSStringEnum("OVERWRITE", "ADD", "MODIFY", "DELETE"),
             },
             "filtercontent": {
                 Type:        schema.TypeSet,
                 Optional:    true,
-                Description: "",
+                Description: "Update: exclusion filter rule groups sent as filterContent. Use content for inclusion and filtercontent for exclusion.",
                 Elem: &schema.Resource{
                     Schema: map[string]*schema.Schema{
                         "guestcredentialassocid": {
@@ -646,7 +647,8 @@ func resourceAzureProtectionGroup() *schema.Resource {
                 Type:        schema.TypeString,
                 Optional:    true,
                 Computed:    true,
-                Description: "Specifies the operation to be performed on solution list [OVERWRITE, ADD, MODIFY, DELETE]",
+                Description: "Update-only operation for cloudAccounts [OVERWRITE, ADD, MODIFY, DELETE].",
+                ValidateFunc: validateRDSStringEnum("OVERWRITE", "ADD", "MODIFY", "DELETE"),
             },
             "protectiongroup": {
                 Type:        schema.TypeList,
@@ -674,7 +676,8 @@ func resourceAzureProtectionGroup() *schema.Resource {
                 Type:        schema.TypeString,
                 Optional:    true,
                 Computed:    true,
-                Description: "Specifies the operation to be performed on filter ruleGroups list [OVERWRITE, ADD, MODIFY, DELETE]",
+                Description: "Update-only operation for filter rule groups [OVERWRITE, ADD, MODIFY, DELETE].",
+                ValidateFunc: validateRDSStringEnum("OVERWRITE", "ADD", "MODIFY", "DELETE"),
             },
         },
     }

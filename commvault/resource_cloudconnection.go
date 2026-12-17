@@ -2,6 +2,7 @@ package commvault
 
 import (
     "fmt"
+    "regexp"
     "strconv"
     "strings"
 
@@ -16,6 +17,7 @@ func resourceCloudConnection() *schema.Resource {
         Read:   resourceReadCloudConnection,
         Update: resourceUpdateCloudConnection,
         Delete: resourceDeleteCloudConnection,
+        CustomizeDiff: validateCloudConnectionDiff,
 
         Schema: map[string]*schema.Schema{
             "credentials": {
@@ -323,22 +325,23 @@ func resourceCloudConnection() *schema.Resource {
                         "displayname": {
                             Type:        schema.TypeString,
                             Optional:    true,
-                            Description: "",
+                            Description: "Display name supplied by the caller; name/id are the authoritative entity identifiers.",
                         },
                         "name": {
                             Type:        schema.TypeString,
                             Optional:    true,
-                            Description: "",
+                            Description: "Client or client-group name used with id for access-node identification.",
                         },
                         "id": {
                             Type:        schema.TypeInt,
                             Optional:    true,
-                            Description: "",
+                            Description: "Numeric client or client-group ID; provide id or name for each access node.",
                         },
                         "accessnodetype": {
                             Type:        schema.TypeString,
                             Optional:    true,
-                            Description: "Type of access node item [SERVER, SERVER_GROUP]",
+                            Description: "Required for an access-node entry. [SERVER, SERVER_GROUP]",
+                            ValidateFunc: validateRDSStringEnum("SERVER", "SERVER_GROUP"),
                         },
                     },
                 },
@@ -347,7 +350,8 @@ func resourceCloudConnection() *schema.Resource {
                 Type:        schema.TypeString,
                 Optional:    true,
                 Computed:    true,
-                Description: "Type of the cloud connection. [CloudAccountLevel, OrganizationLevel]",
+                Description: "Type of the cloud connection. [CloudAccountLevel, OrganizationLevel]. Required for AWS connections.",
+                ValidateFunc: validateRDSStringEnum("CloudAccountLevel", "OrganizationLevel"),
             },
             "enablediscovery": {
                 Type:        schema.TypeString,
@@ -363,6 +367,169 @@ func resourceCloudConnection() *schema.Resource {
             },
         },
     }
+}
+
+func validateCloudConnectionDiff(d *schema.ResourceDiff, m interface{}) error {
+    if d.Id() != "" {
+        return nil
+    }
+
+    cloudType, ok := d.GetOk("cloudtype")
+    if !ok || strings.TrimSpace(cloudType.(string)) == "" {
+        return fmt.Errorf("cloudtype is required for a new cloud connection")
+    }
+
+    name, ok := d.GetOk("name")
+    if !ok || strings.TrimSpace(name.(string)) == "" {
+        return fmt.Errorf("name is required for a new cloud connection")
+    }
+
+    credentials, ok := d.GetOk("credentials")
+    if !ok {
+        return fmt.Errorf("credentials is required for a new cloud connection")
+    }
+    credentialList := credentials.([]interface{})
+    if len(credentialList) == 0 || credentialList[0] == nil {
+        return fmt.Errorf("credentials is required for a new cloud connection")
+    }
+    credential := credentialList[0].(map[string]interface{})
+    credentialID, hasCredentialID := credential["credentialid"]
+    if !hasCredentialID || credentialID == nil || credentialID.(int) == 0 {
+        return fmt.Errorf("credentials.credentialid is required for a new cloud connection")
+    }
+
+    cloudSpecific, ok := d.GetOk("cloudspecificconfiguration")
+    if !ok {
+        return fmt.Errorf("cloudspecificconfiguration is required for a new cloud connection")
+    }
+    cloudSpecificList := cloudSpecific.([]interface{})
+    if len(cloudSpecificList) == 0 || cloudSpecificList[0] == nil {
+        return fmt.Errorf("cloudspecificconfiguration is required for a new cloud connection")
+    }
+    cloudSpecificMap := cloudSpecificList[0].(map[string]interface{})
+
+    switch cloudType.(string) {
+    case "aws":
+        if _, ok := d.GetOk("connectiontype"); !ok {
+            return fmt.Errorf("connectiontype is required for an aws cloud connection")
+        }
+        awsList, ok := cloudSpecificMap["aws"].([]interface{})
+        if !ok || len(awsList) == 0 || awsList[0] == nil {
+            return fmt.Errorf("cloudspecificconfiguration.aws is required for an aws cloud connection")
+        }
+        aws := awsList[0].(map[string]interface{})
+        iamRoleAccountID, ok := aws["iamroleaccountid"].(string)
+        if !ok || !regexp.MustCompile(`^\d+$`).MatchString(iamRoleAccountID) {
+            return fmt.Errorf("cloudspecificconfiguration.aws.iamroleaccountid must contain only digits")
+        }
+
+        connectionType := d.Get("connectiontype").(string)
+        if connectionType == "OrganizationLevel" {
+            organizationList, ok := aws["organizationconfiguration"].([]interface{})
+            if !ok || len(organizationList) == 0 || organizationList[0] == nil {
+                return fmt.Errorf("cloudspecificconfiguration.aws.organizationconfiguration is required for OrganizationLevel aws connections")
+            }
+            organization := organizationList[0].(map[string]interface{})
+            contentList, ok := organization["content"].([]interface{})
+            if !ok || len(contentList) == 0 || contentList[0] == nil {
+                return fmt.Errorf("cloudspecificconfiguration.aws.organizationconfiguration.content is required for OrganizationLevel aws connections")
+            }
+            content := contentList[0].(map[string]interface{})
+            discoverAll, _ := cloudStringBool(content["discoverallaccounts"])
+            accounts := cloudSetStrings(content["accounts"])
+            if !discoverAll && len(accounts) == 0 {
+                return fmt.Errorf("organization discovery requires discoverallaccounts = \"true\" or a non-empty accounts list")
+            }
+            if discoverAll && len(accounts) > 0 {
+                return fmt.Errorf("discoverallaccounts = \"true\" cannot be combined with the accounts list")
+            }
+        }
+
+    case "azure":
+        azureList, ok := cloudSpecificMap["azure"].([]interface{})
+        if !ok || len(azureList) == 0 || azureList[0] == nil {
+            return fmt.Errorf("cloudspecificconfiguration.azure is required for an azure cloud connection")
+        }
+        azure := azureList[0].(map[string]interface{})
+        customConfig, _ := cloudStringBool(azure["iscustomconfig"])
+        if !customConfig {
+            tenantID, _ := azure["tenantid"].(string)
+            tenantName, _ := azure["tenantname"].(string)
+            if strings.TrimSpace(tenantID) == "" {
+                return fmt.Errorf("cloudspecificconfiguration.azure.tenantid is required unless iscustomconfig = \"true\"")
+            }
+            if strings.TrimSpace(tenantName) == "" {
+                return fmt.Errorf("cloudspecificconfiguration.azure.tenantname is required unless iscustomconfig = \"true\"")
+            }
+        }
+        environment, _ := azure["environment"].(string)
+        if strings.TrimSpace(environment) == "" {
+            return fmt.Errorf("cloudspecificconfiguration.azure.environment is required")
+        }
+        discoverAll, _ := cloudStringBool(azure["discoverallsubscription"])
+        subscriptions := cloudSetStrings(azure["subscriptions"])
+        if !discoverAll && len(subscriptions) == 0 {
+            return fmt.Errorf("azure discovery requires discoverallsubscription = \"true\" or a non-empty subscriptions list")
+        }
+
+    case "googleCloud":
+        googleList, ok := cloudSpecificMap["googlecloud"].([]interface{})
+        if !ok || len(googleList) == 0 || googleList[0] == nil {
+            return fmt.Errorf("cloudspecificconfiguration.googlecloud is required for a googleCloud cloud connection")
+        }
+        google := googleList[0].(map[string]interface{})
+        discoverAll, _ := cloudStringBool(google["discoverallprojects"])
+        projects := cloudSetStrings(google["projects"])
+        if !discoverAll && len(projects) == 0 {
+            return fmt.Errorf("google cloud discovery requires discoverallprojects = \"true\" or a non-empty projects list")
+        }
+    }
+
+    if accessNodes, ok := d.GetOk("accessnodes"); ok {
+        for _, raw := range accessNodes.(*schema.Set).List() {
+            node := raw.(map[string]interface{})
+            nodeType, _ := node["accessnodetype"].(string)
+            if nodeType != "SERVER" && nodeType != "SERVER_GROUP" {
+                return fmt.Errorf("accessnodes.accessnodetype must be SERVER or SERVER_GROUP")
+            }
+            id, _ := node["id"].(int)
+            name, _ := node["name"].(string)
+            if id == 0 && strings.TrimSpace(name) == "" {
+                return fmt.Errorf("each access node requires id or name")
+            }
+        }
+    }
+
+    return nil
+}
+
+func cloudStringBool(value interface{}) (bool, bool) {
+    if value == nil {
+        return false, false
+    }
+    switch typed := value.(type) {
+    case bool:
+        return typed, true
+    case string:
+        parsed, err := strconv.ParseBool(typed)
+        return parsed, err == nil
+    default:
+        return false, false
+    }
+}
+
+func cloudSetStrings(value interface{}) []string {
+    set, ok := value.(*schema.Set)
+    if !ok {
+        return nil
+    }
+    result := make([]string, 0, set.Len())
+    for _, item := range set.List() {
+        if item != nil {
+            result = append(result, fmt.Sprintf("%v", item))
+        }
+    }
+    return result
 }
 
 func resourceCreateCloudConnection(d *schema.ResourceData, m interface{}) error {

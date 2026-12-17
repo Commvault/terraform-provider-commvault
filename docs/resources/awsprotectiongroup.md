@@ -26,6 +26,19 @@ This protection group then controls the subset used for protection:
 
 Configure discovery at the cloud-connection level and protection scope/content at the protection-group level.
 
+## Update operation fields
+
+For declarative creation, `content` and `cloudaccounts` define the desired inclusion scope and no imperative operation field is required. `contentfilter` is the create-time filter payload.
+
+On updates:
+
+- `contentoperationtype` controls `content` rule-group list changes.
+- `filtercontentoperationtype` controls `filtercontent` rule-group list changes.
+- `cloudaccountsoperationtype` controls `cloudaccounts` changes.
+- Accepted values are uppercase `OVERWRITE`, `ADD`, `MODIFY`, and `DELETE`.
+
+`content` is the inclusion-rule group; `contentfilter` is the create-time exclusion payload and `filtercontent` is the update-time exclusion payload. The server update implementation replaces content/filter rule groups when they are changed, so leave operation fields unset for normal Terraform desired-state updates rather than mixing imperative and declarative behavior.
+
 **Create Protection Group for RDS with all accounts and tag based content**
 
 ```hcl
