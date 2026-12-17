@@ -13,6 +13,19 @@ Use the commvault_awsprotectiongroup resource type to create, update or delete a
 
 The examples assume a `commvault_cloudconnection.aws_org` resource configured as shown in [`commvault_cloudconnection`](cloudconnection.md). Referencing its name below lets Terraform order the connection before the protection group.
 
+## Discovery scope and protection scope
+
+The linked `commvault_cloudconnection` controls provider account discovery. Its AWS organization
+`discoverallaccounts` or `accounts` settings identify the accounts the connection discovers.
+This protection group then controls the subset used for protection:
+
+- `allcloudaccounts = "true"` includes all accounts discovered by the linked connection.
+- `cloudaccounts` explicitly includes selected discovered accounts.
+- `content` and `contentfilter` select or exclude resources within the selected accounts.
+- `workloads` identifies the workload types protected by the group.
+
+Configure discovery at the cloud-connection level and protection scope/content at the protection-group level.
+
 **Create Protection Group for RDS with all accounts and tag based content**
 
 ```hcl
