@@ -231,7 +231,7 @@ func resourceAWSProtectionGroup() *schema.Resource {
             "contentfilter": {
                 Type:        schema.TypeSet,
                 Optional:    true,
-                Description: "Create: exclusion/include filter rule groups sent as contentFilter.",
+                Description: "Create-time filter rule groups sent as contentFilter.",
                 Elem: &schema.Resource{
                     Schema: map[string]*schema.Schema{
                         "guestcredentialassocid": {
@@ -549,13 +549,13 @@ func resourceAWSProtectionGroup() *schema.Resource {
                 Type:        schema.TypeString,
                 Optional:    true,
                 Computed:    true,
-                Description: "Update-only operation for content rule groups [OVERWRITE, ADD, MODIFY, DELETE]. The provider's declarative create flow does not require this field.",
+                Description: "Update request operation for content rule groups [OVERWRITE, ADD, MODIFY, DELETE]. Server handling depends on the deployed version.",
                 ValidateFunc: validateRDSStringEnum("OVERWRITE", "ADD", "MODIFY", "DELETE"),
             },
             "filtercontent": {
                 Type:        schema.TypeSet,
                 Optional:    true,
-                Description: "Update: exclusion filter rule groups sent as filterContent. Use content for inclusion and filtercontent for exclusion.",
+                Description: "Update-time filter rule groups sent as filterContent.",
                 Elem: &schema.Resource{
                     Schema: map[string]*schema.Schema{
                         "guestcredentialassocid": {
@@ -647,7 +647,7 @@ func resourceAWSProtectionGroup() *schema.Resource {
                 Type:        schema.TypeString,
                 Optional:    true,
                 Computed:    true,
-                Description: "Update-only operation for cloudAccounts [OVERWRITE, ADD, MODIFY, DELETE].",
+                Description: "Update request operation for cloudAccounts [OVERWRITE, ADD, MODIFY, DELETE]. Server handling depends on the deployed version.",
                 ValidateFunc: validateRDSStringEnum("OVERWRITE", "ADD", "MODIFY", "DELETE"),
             },
             "protectiongroup": {
@@ -676,7 +676,7 @@ func resourceAWSProtectionGroup() *schema.Resource {
                 Type:        schema.TypeString,
                 Optional:    true,
                 Computed:    true,
-                Description: "Update-only operation for filter rule groups [OVERWRITE, ADD, MODIFY, DELETE].",
+                Description: "Update request operation for filter rule groups [OVERWRITE, ADD, MODIFY, DELETE]. Server handling depends on the deployed version.",
                 ValidateFunc: validateRDSStringEnum("OVERWRITE", "ADD", "MODIFY", "DELETE"),
             },
         },
