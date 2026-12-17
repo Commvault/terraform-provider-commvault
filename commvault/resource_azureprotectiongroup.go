@@ -129,7 +129,7 @@ func resourceAzureProtectionGroup() *schema.Resource {
                 Type:        schema.TypeString,
                 Optional:    true,
                 Computed:    true,
-                Description: "",
+                Description: "Protection scope: whether this protection group includes all accounts discovered by the linked cloud connection.",
             },
             "type": {
                 Type:        schema.TypeString,
@@ -140,7 +140,7 @@ func resourceAzureProtectionGroup() *schema.Resource {
             "content": {
                 Type:        schema.TypeSet,
                 Optional:    true,
-                Description: "",
+                Description: "Protection content: rule groups that select resources within the selected cloud accounts.",
                 Elem: &schema.Resource{
                     Schema: map[string]*schema.Schema{
                         "guestcredentialassocid": {
@@ -322,7 +322,7 @@ func resourceAzureProtectionGroup() *schema.Resource {
             "cloudaccounts": {
                 Type:        schema.TypeSet,
                 Optional:    true,
-                Description: "List of cloud accounts",
+                Description: "Protection scope: cloud accounts explicitly included by this protection group.",
                 Elem: &schema.Resource{
                     Schema: map[string]*schema.Schema{
                         "name": {

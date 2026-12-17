@@ -69,7 +69,7 @@ func resourceCloudConnection() *schema.Resource {
                                         Type:        schema.TypeSet,
                                         Optional:    true,
                                         Computed:    true,
-                                        Description: "List of Google Cloud projects.",
+                                        Description: "Discovery scope: list of Google Cloud projects to discover through this cloud connection.",
                                         Elem: &schema.Resource{
                                             Schema: map[string]*schema.Schema{
                                                 "name": {
@@ -103,7 +103,7 @@ func resourceCloudConnection() *schema.Resource {
                                         Type:        schema.TypeString,
                                         Optional:    true,
                                         Computed:    true,
-                                        Description: "Automatically discover future projects associated with the service account.",
+                                        Description: "Discovery scope: automatically discover future projects associated with the service account.",
                                     },
                                     "serviceaccount": {
                                         Type:        schema.TypeString,
@@ -174,13 +174,13 @@ func resourceCloudConnection() *schema.Resource {
                                                                 Type:        schema.TypeString,
                                                                 Optional:    true,
                                                                 Computed:    true,
-                                                                Description: "Discover all accounts in the AWS organization",
+                                                                Description: "Discovery scope: discover all accounts in the AWS organization.",
                                                             },
                                                             "accounts": {
                                                                 Type:        schema.TypeSet,
                                                                 Optional:    true,
                                                                 Computed:    true,
-                                                                Description: "List of AWS accounts",
+                                                                Description: "Discovery scope: list of AWS accounts to discover through this cloud connection.",
                                                                 Elem: &schema.Resource{
                                                                     Schema: map[string]*schema.Schema{
                                                                         "name": {
@@ -242,7 +242,7 @@ func resourceCloudConnection() *schema.Resource {
                                         Type:        schema.TypeSet,
                                         Optional:    true,
                                         Computed:    true,
-                                        Description: "List of Azure Subscriptions",
+                                        Description: "Discovery scope: list of Azure subscriptions to discover through this cloud connection.",
                                         Elem: &schema.Resource{
                                             Schema: map[string]*schema.Schema{
                                                 "name": {
@@ -288,7 +288,7 @@ func resourceCloudConnection() *schema.Resource {
                                         Type:        schema.TypeString,
                                         Optional:    true,
                                         Computed:    true,
-                                        Description: "Automatically discover future subscription in Azure tenant.",
+                                        Description: "Discovery scope: automatically discover future subscriptions in the Azure tenant.",
                                     },
                                     "iscustomconfig": {
                                         Type:        schema.TypeString,

@@ -92,6 +92,16 @@ resource "commvault_awsprotectiongroup" "aws_org" {
 
 See [`commvault_awsprotectiongroup`](awsprotectiongroup.md) for its full schema and examples.
 
+## Discovery scope versus protection scope
+
+The cloud connection and protection group select different scopes:
+
+- **Cloud connection discovery scope:** provider configuration fields such as AWS `discoverallaccounts`/`accounts`, Azure `discoverallsubscription`/`subscriptions`, and Google `discoverallprojects`/`projects` control which cloud accounts or projects the connection discovers.
+- **Protection scope:** `allcloudaccounts` or `cloudaccounts` on a protection group controls which discovered accounts are included in that protection group.
+- **Protection content:** the protection group's `content` and `contentfilter` rule groups select or exclude the workloads and resources to protect within those accounts.
+
+These settings are complementary, not duplicate selections. Do not repeat protection content as account discovery, and do not treat discovery as a substitute for configuring the protection group's workloads and content.
+
 ## Cloud Connections and Hypervisors
 
 `commvault_cloudconnection` configures a cloud-provider connection and its account discovery settings through the Cloud Connection API. A linked protection group uses that connection and defines its protection-group configuration, such as workloads and content.
