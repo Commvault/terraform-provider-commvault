@@ -2,6 +2,7 @@ package commvault
 
 import (
     "fmt"
+    "regexp"
     "strconv"
     "strings"
 
@@ -323,22 +324,23 @@ func resourceCloudConnection() *schema.Resource {
                         "displayname": {
                             Type:        schema.TypeString,
                             Optional:    true,
-                            Description: "",
+                            Description: "Display name sent for SERVER entries; not used for SERVER_GROUP entries.",
                         },
                         "name": {
                             Type:        schema.TypeString,
                             Optional:    true,
-                            Description: "",
+                            Description: "Client or client-group name sent to the server.",
                         },
                         "id": {
                             Type:        schema.TypeInt,
                             Optional:    true,
-                            Description: "",
+                            Description: "Numeric client or client-group ID sent to the server.",
                         },
                         "accessnodetype": {
                             Type:        schema.TypeString,
                             Optional:    true,
-                            Description: "Type of access node item [SERVER, SERVER_GROUP]",
+                            Description: "Type of access node item [SERVER, SERVER_GROUP].",
+                            ValidateFunc: validateRDSStringEnum("SERVER", "SERVER_GROUP"),
                         },
                     },
                 },
@@ -347,7 +349,8 @@ func resourceCloudConnection() *schema.Resource {
                 Type:        schema.TypeString,
                 Optional:    true,
                 Computed:    true,
-                Description: "Type of the cloud connection. [CloudAccountLevel, OrganizationLevel]",
+                Description: "Type of the cloud connection. [CloudAccountLevel, OrganizationLevel]. Required for AWS connections.",
+                ValidateFunc: validateRDSStringEnum("CloudAccountLevel", "OrganizationLevel"),
             },
             "enablediscovery": {
                 Type:        schema.TypeString,
@@ -363,6 +366,84 @@ func resourceCloudConnection() *schema.Resource {
             },
         },
     }
+}
+
+func validateCloudConnectionCreate(req handler.MsgCreateCloudConnectionRequest) error {
+    if req.CloudType == nil {
+        return fmt.Errorf("cloudtype is required")
+    }
+    if req.Name == nil || *req.Name == "" {
+        return fmt.Errorf("name is required")
+    }
+    if req.CloudSpecificConfiguration == nil {
+        return fmt.Errorf("cloudspecificconfiguration is required")
+    }
+    config := req.CloudSpecificConfiguration
+    switch *req.CloudType {
+    case "aws":
+        if req.ConnectionType == nil {
+            return fmt.Errorf("connectiontype is required for AWS")
+        }
+        if config.Aws == nil {
+            return fmt.Errorf("cloudspecificconfiguration.aws is required for AWS")
+        }
+        aws := config.Aws
+        if aws.IamRoleAccountId == nil || !regexp.MustCompile(`^[0-9]+$`).MatchString(*aws.IamRoleAccountId) {
+            return fmt.Errorf("cloudspecificconfiguration.aws.iamroleaccountid must contain only digits")
+        }
+        if *req.ConnectionType == "OrganizationLevel" {
+            org := aws.OrganizationConfiguration
+            if org == nil || org.Content == nil {
+                return fmt.Errorf("AWS OrganizationLevel requires organizationconfiguration.content")
+            }
+            all := org.Content.DiscoverAllAccounts != nil && *org.Content.DiscoverAllAccounts
+            accounts := len(org.Content.Accounts) > 0
+            if all == accounts {
+                return fmt.Errorf("AWS organization discovery requires either discoverallaccounts = \"true\" or a non-empty accounts list, but not both")
+            }
+            if org.EnableOwnerDetection != nil && *org.EnableOwnerDetection {
+                owner := org.OwnerDetectionConfiguration
+                validPermission := false
+                if owner != nil {
+                    for _, permission := range owner.OwnerPermissionSets {
+                        if strings.TrimSpace(permission) != "" {
+                            validPermission = true
+                            break
+                        }
+                    }
+                }
+                if owner == nil || owner.IdentityCenterRegion == nil || strings.TrimSpace(*owner.IdentityCenterRegion) == "" || !validPermission {
+                    return fmt.Errorf("AWS owner detection requires identitycenterregion and a non-empty ownerpermissionsets entry")
+                }
+            }
+        }
+    case "azure", "googleCloud":
+        if req.Credentials == nil || req.Credentials.CredentialId == nil {
+            return fmt.Errorf("credentials.credentialid is required for %s", *req.CloudType)
+        }
+        if *req.CloudType == "azure" && config.Azure != nil {
+            azure := config.Azure
+            custom := azure.IsCustomConfig != nil && *azure.IsCustomConfig
+            if !custom && (azure.TenantId == nil || azure.TenantName == nil) {
+                return fmt.Errorf("Azure tenantid and tenantname are required unless iscustomconfig is true")
+            }
+            if azure.Environment == nil {
+                return fmt.Errorf("Azure environment is required")
+            }
+            if len(azure.Subscriptions) == 0 && (azure.DiscoverAllSubscription == nil || !*azure.DiscoverAllSubscription) {
+                return fmt.Errorf("Azure requires subscriptions or discoverallsubscription = \"true\"")
+            }
+        }
+        if *req.CloudType == "googleCloud" && config.GoogleCloud != nil {
+            google := config.GoogleCloud
+            if len(google.Projects) == 0 && (google.DiscoverAllProjects == nil || !*google.DiscoverAllProjects) {
+                return fmt.Errorf("Google Cloud requires projects or discoverallprojects = \"true\"")
+            }
+        }
+    default:
+        return fmt.Errorf("unsupported cloudtype %q", *req.CloudType)
+    }
+    return nil
 }
 
 func resourceCreateCloudConnection(d *schema.ResourceData, m interface{}) error {
@@ -401,6 +482,9 @@ func resourceCreateCloudConnection(d *schema.ResourceData, m interface{}) error 
         t_enablediscovery = handler.ToBooleanValue(val, false)
     }
     var req = handler.MsgCreateCloudConnectionRequest{Credentials:t_credentials, CloudType:t_cloudtype, CloudSpecificConfiguration:t_cloudspecificconfiguration, StartDiscoveryJob:t_startdiscoveryjob, Name:t_name, AccessNodes:t_accessnodes, ConnectionType:t_connectiontype, EnableDiscovery:t_enablediscovery}
+    if err := validateCloudConnectionCreate(req); err != nil {
+        return fmt.Errorf("invalid cloud connection: %w", err)
+    }
     resp, err := handler.CvCreateCloudConnection(req)
     if err != nil {
         return fmt.Errorf("operation [CreateCloudConnection] failed, Error %s", err)

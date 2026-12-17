@@ -26,6 +26,22 @@ This protection group then controls the subset used for protection:
 
 Configure discovery at the cloud-connection level and protection scope/content at the protection-group level.
 
+## Update operation fields
+
+The provider sends `contentfilter` only on create and `filtercontent` only on
+update. The examined Milkyway handler maps both to the protection-group content
+filter. Changing `contentfilter` after creation does not update that filter;
+`filtercontent` is a separate Terraform attribute.
+
+The three operation fields (`contentoperationtype`, `filtercontentoperationtype`,
+and `cloudaccountsoperationtype`) are sent only when changed on update. They
+accept uppercase `OVERWRITE`, `ADD`, `MODIFY`, and `DELETE`. The examined
+Milkyway update helper does not use these request fields: it sets the content
+operation to `OVERWRITE` when content or filter content is supplied. Do not rely
+on the operation fields to control updates without verifying your server version.
+The provider's read does not refresh these settings, and clearing a list is not
+guaranteed because empty lists are omitted from its request.
+
 **Create Protection Group for RDS with all accounts and tag based content**
 
 ```hcl
@@ -121,14 +137,14 @@ awsaccountdiscoverydetails {
 - `awsaccountdiscoverydetails` (Block List) Particulars required to create hypervisors corresponding to accounts in the organization (see [below for nested schema](#nestedblock--awsaccountdiscoverydetails))
 - `backuponpostcreation` (String)
 - `cloudaccounts` (Block Set) List of cloud accounts (see [below for nested schema](#nestedblock--cloudaccounts))
-- `cloudaccountsoperationtype` (String) Specifies the operation to be performed on solution list [OVERWRITE, ADD, MODIFY, DELETE]
+- `cloudaccountsoperationtype` (String) Update request operation for cloudAccounts [OVERWRITE, ADD, MODIFY, DELETE]. Server handling depends on the deployed version.
 - `cloudconnection` (Block List) (see [below for nested schema](#nestedblock--cloudconnection))
 - `content` (Block Set) (see [below for nested schema](#nestedblock--content))
-- `contentfilter` (Block Set) (see [below for nested schema](#nestedblock--contentfilter))
-- `contentoperationtype` (String) Specifies the operation to be performed on ruleGroups list [OVERWRITE, ADD, MODIFY, DELETE]
+- `contentfilter` (Block Set) Create-time filter rule groups sent as contentFilter. (see [below for nested schema](#nestedblock--contentfilter))
+- `contentoperationtype` (String) Update request operation for content rule groups [OVERWRITE, ADD, MODIFY, DELETE]. Server handling depends on the deployed version.
 - `deleteactions` (Block List) When a protection group is deleted, specify what actions should be taken regarding the entities that were created by the protection group (see [below for nested schema](#nestedblock--deleteactions))
-- `filtercontent` (Block Set) (see [below for nested schema](#nestedblock--filtercontent))
-- `filtercontentoperationtype` (String) Specifies the operation to be performed on filter ruleGroups list [OVERWRITE, ADD, MODIFY, DELETE]
+- `filtercontent` (Block Set) Update-time filter rule groups sent as filterContent. (see [below for nested schema](#nestedblock--filtercontent))
+- `filtercontentoperationtype` (String) Update request operation for filter rule groups [OVERWRITE, ADD, MODIFY, DELETE]. Server handling depends on the deployed version.
 - `filterworkloads` (Block Set) (see [below for nested schema](#nestedblock--filterworkloads))
 - `name` (String) Name of protection group
 - `plan` (Block List) (see [below for nested schema](#nestedblock--plan))
